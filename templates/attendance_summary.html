@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Attendance Summary — FaceAttend</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --primary:#1e3a5f; --primary-mid:#2a4f82; --primary-light:#e8eef7;
+      --accent:#3b6eb5; --bg:#f2f5fa; --surface:#ffffff; --surface2:#f7f9fc;
+      --border:#d4dce8; --text:#1a2535; --muted:#5a6a7e; --subtle:#8a98aa;
+      --success:#1e7a4a; --success-bg:#e8f5ee; --success-border:#b2dfc4;
+      --warning:#9a6400; --warning-bg:#fef9ec; --warning-border:#f5d98a;
+      --danger:#c0392b; --danger-bg:#fdf0ef; --danger-border:#f5c6c2;
+      --shadow-sm:0 1px 3px rgba(30,58,95,0.07); --shadow-md:0 4px 14px rgba(30,58,95,0.09);
+    }
+    body { background:var(--bg); font-family:'Inter',sans-serif; color:var(--text); min-height:100vh; }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:linear-gradient(rgba(30,58,95,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(30,58,95,0.025) 1px,transparent 1px);
+      background-size:32px 32px; pointer-events:none; z-index:0;
+    }
+
+    /* TOPBAR */
+    .topbar { position:sticky; top:0; z-index:100; background:var(--primary); padding:0 28px; height:58px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 12px rgba(30,58,95,0.18); }
+    .topbar-brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+    .topbar-icon { width:32px; height:32px; background:rgba(255,255,255,0.15); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:0.95rem; }
+    .topbar-name { font-size:1.05rem; font-weight:700; color:#fff; }
+    .topbar-actions { display:flex; align-items:center; gap:8px; }
+    .btn-top { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:rgba(255,255,255,0.85); border-radius:8px; padding:6px 14px; font-size:0.8rem; font-weight:500; text-decoration:none; font-family:'Inter',sans-serif; cursor:pointer; transition:background 0.2s; }
+    .btn-top:hover { background:rgba(255,255,255,0.18); color:#fff; }
+
+    /* PAGE */
+    .page { position:relative; z-index:1; max-width:1050px; margin:28px auto 48px; padding:0 24px; animation:fadeUp 0.45s ease both; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+    .page-title { font-size:1.45rem; font-weight:700; color:var(--text); margin-bottom:4px; }
+    .page-sub   { font-size:0.83rem; color:var(--muted); margin-bottom:20px; }
+
+    /* OVERVIEW TILES */
+    .overview-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; }
+    .ov-tile { background:var(--surface); border:1px solid var(--border); border-radius:13px; padding:16px 20px; display:flex; align-items:center; gap:14px; box-shadow:var(--shadow-sm); }
+    .ov-icon { width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+    .ov-icon.blue    { background:var(--primary-light); color:var(--primary-mid); }
+    .ov-icon.green   { background:var(--success-bg); color:var(--success); }
+    .ov-icon.warning { background:var(--warning-bg); color:var(--warning); }
+    .ov-icon.danger  { background:var(--danger-bg); color:var(--danger); }
+    .ov-val   { font-size:1.3rem; font-weight:700; color:var(--text); line-height:1; }
+    .ov-label { font-size:0.74rem; color:var(--muted); margin-top:3px; }
+
+    /* CHARTS ROW */
+    .charts-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+    .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:13px; padding:18px 22px; box-shadow:var(--shadow-sm); }
+    .chart-title { font-size:0.85rem; font-weight:700; color:var(--text); margin-bottom:14px; display:flex; align-items:center; gap:7px; }
+    .chart-title i { color:var(--primary-mid); }
+    .chart-wrap { height:200px; position:relative; }
+
+    /* LEGEND */
+    .legend { display:flex; gap:18px; margin-bottom:18px; flex-wrap:wrap; }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:0.79rem; color:var(--muted); font-weight:500; }
+    .ldot { width:9px; height:9px; border-radius:50%; }
+    .ldot.good { background:var(--success); }
+    .ldot.mid  { background:#d4a017; }
+    .ldot.low  { background:var(--danger); }
+
+    /* TABLE CARD */
+    .table-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; box-shadow:var(--shadow-md); }
+    .tc-head { padding:16px 22px; border-bottom:1px solid var(--border); background:var(--surface2); display:flex; align-items:center; justify-content:space-between; }
+    .tc-title { display:flex; align-items:center; gap:9px; font-size:0.9rem; font-weight:700; color:var(--text); }
+    .tc-icon { width:30px; height:30px; background:var(--primary-light); color:var(--primary-mid); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:0.85rem; }
+    .count-badge { background:var(--primary-light); color:var(--primary); border-radius:20px; padding:4px 13px; font-size:0.76rem; font-weight:700; }
+
+    table { width:100%; border-collapse:collapse; }
+    thead tr { background:var(--surface2); border-bottom:1.5px solid var(--border); }
+    th { padding:11px 20px; font-size:0.69rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.09em; text-align:left; }
+    tbody tr { border-bottom:1px solid #f0f3f7; transition:background 0.12s; }
+    tbody tr:last-child { border-bottom:none; }
+    tbody tr:hover { background:#f5f8fd; }
+    td { padding:13px 20px; vertical-align:middle; }
+
+    .avatar { width:36px; height:36px; border-radius:50%; background:var(--primary-light); color:var(--primary-mid); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.88rem; }
+    .enroll-badge { background:var(--primary-light); color:var(--primary); border-radius:7px; padding:4px 11px; font-size:0.79rem; font-weight:600; font-family:'Courier New',monospace; display:inline-block; }
+    .student-name { font-weight:600; color:var(--text); font-size:0.9rem; }
+
+    /* WARNING BADGE */
+    .warn-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:20px; font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; margin-left:8px; }
+    .warn-badge.warning { background:var(--warning-bg); color:var(--warning); border:1px solid var(--warning-border); }
+    .warn-badge.danger  { background:var(--danger-bg);  color:var(--danger);  border:1px solid var(--danger-border); }
+
+    /* PROGRESS */
+    .prog-wrap { display:flex; align-items:center; gap:11px; min-width:190px; }
+    .prog-bg   { flex:1; height:7px; background:#eaecef; border-radius:99px; overflow:hidden; }
+    .prog-fill { height:100%; border-radius:99px; transition:width 0.8s cubic-bezier(0.22,1,0.36,1); }
+    .prog-fill.good { background:linear-gradient(90deg,#1e7a4a,#2eaa6a); }
+    .prog-fill.mid  { background:linear-gradient(90deg,#c89010,#e0b030); }
+    .prog-fill.low  { background:linear-gradient(90deg,#c0392b,#e05444); }
+    .pct { font-size:0.8rem; font-weight:700; min-width:40px; text-align:right; }
+    .pct.good { color:var(--success); }
+    .pct.mid  { color:#c89010; }
+    .pct.low  { color:var(--danger); }
+
+    .status-pill { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:20px; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; }
+    .status-pill.good { background:var(--success-bg); color:var(--success); border:1px solid var(--success-border); }
+    .status-pill.mid  { background:var(--warning-bg); color:var(--warning); border:1px solid var(--warning-border); }
+    .status-pill.low  { background:var(--danger-bg);  color:var(--danger);  border:1px solid var(--danger-border); }
+
+    @media(max-width:768px){ .overview-row{grid-template-columns:repeat(2,1fr);} .charts-row{grid-template-columns:1fr;} }
+    @media print { body::before,.topbar,.topbar-actions{display:none!important;} .page{margin:0;padding:10px;} }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="#" class="topbar-brand">
+    <div class="topbar-icon"><i class="bi bi-camera-fill"></i></div>
+    <span class="topbar-name">FaceAttend</span>
+  </a>
+  <div class="topbar-actions">
+    <button class="btn-top" onclick="exportPDF()"><i class="bi bi-file-earmark-pdf-fill"></i> Export PDF</button>
+    <button class="btn-top" onclick="window.print()"><i class="bi bi-printer-fill"></i> Print</button>
+    <a href="/panel" class="btn-top"><i class="bi bi-arrow-left"></i> Back to Panel</a>
+  </div>
+</div>
+
+<div class="page">
+  <div class="page-title">Attendance Summary</div>
+  <div class="page-sub">Overall attendance overview for all enrolled students — {{ total_classes }} total classes held</div>
+
+  <!-- OVERVIEW TILES -->
+  {% set good_count = students | selectattr('Percentage', 'ge', 75) | list | length %}
+  {% set low_count  = students | selectattr('Percentage', 'lt', 75) | selectattr('Percentage', 'ge', 50) | list | length %}
+  {% set crit_count = students | selectattr('Percentage', 'lt', 50) | list | length %}
+  <div class="overview-row">
+    <div class="ov-tile"><div class="ov-icon blue"><i class="bi bi-people-fill"></i></div><div><div class="ov-val">{{ students|length }}</div><div class="ov-label">Total Students</div></div></div>
+    <div class="ov-tile"><div class="ov-icon green"><i class="bi bi-check-circle-fill"></i></div><div><div class="ov-val">{{ good_count }}</div><div class="ov-label">Good Standing ≥75%</div></div></div>
+    <div class="ov-tile"><div class="ov-icon warning"><i class="bi bi-exclamation-triangle-fill"></i></div><div><div class="ov-val">{{ low_count }}</div><div class="ov-label">Needs Improvement</div></div></div>
+    <div class="ov-tile"><div class="ov-icon danger"><i class="bi bi-x-circle-fill"></i></div><div><div class="ov-val">{{ crit_count }}</div><div class="ov-label">Critical &lt;50%</div></div></div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title"><i class="bi bi-pie-chart-fill"></i> Class Distribution</div>
+      <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><i class="bi bi-bar-chart-fill"></i> Attendance % per Student</div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <span class="legend-item"><span class="ldot good"></span>≥ 75% — Good Standing</span>
+    <span class="legend-item"><span class="ldot mid"></span>50–74% — Needs Improvement</span>
+    <span class="legend-item"><span class="ldot low"></span>&lt; 50% — Critical</span>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="tc-head">
+      <div class="tc-title"><div class="tc-icon"><i class="bi bi-people-fill"></i></div>All Students — Attendance Overview</div>
+      <span class="count-badge">{{ students|length }} Students</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="summaryTable">
+        <thead>
+          <tr><th>Student</th><th>Enrollment</th><th>Name</th><th>Attendance</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          {% set cls = 'good' if student.Percentage >= 75 else ('mid' if student.Percentage >= 50 else 'low') %}
+          <tr>
+            <td><div class="avatar">{{ student.Name[0]|upper if student.Name else '?' }}</div></td>
+            <td><span class="enroll-badge">{{ student.Enrollment }}</span></td>
+            <td>
+              <span class="student-name">{{ student.Name }}</span>
+              {% if student.Percentage < 50 %}
+                <span class="warn-badge danger"><i class="bi bi-x-circle-fill"></i> Critical</span>
+              {% elif student.Percentage < 75 %}
+                <span class="warn-badge warning"><i class="bi bi-exclamation-triangle-fill"></i> Low</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="prog-wrap">
+                <div class="prog-bg"><div class="prog-fill {{ cls }}" style="width:{{ student.Percentage }}%;"></div></div>
+                <span class="pct {{ cls }}">{{ student.Percentage }}%</span>
+              </div>
+            </td>
+            <td>
+              <span class="status-pill {{ cls }}">
+                {% if cls == 'good' %}<i class="bi bi-check-circle-fill"></i> Good
+                {% elif cls == 'mid' %}<i class="bi bi-exclamation-circle-fill"></i> Low
+                {% else %}<i class="bi bi-x-circle-fill"></i> Critical{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const students = {{ students | tojson }};
+const names = students.map(s => s.Name || s.Enrollment);
+const percentages = students.map(s => s.Percentage);
+
+const colors = percentages.map(p => p >= 75 ? '#1e7a4a' : p >= 50 ? '#d4a017' : '#c0392b');
+
+// Donut
+const goodCount = students.filter(s => s.Percentage >= 75).length;
+const lowCount  = students.filter(s => s.Percentage >= 50 && s.Percentage < 75).length;
+const critCount = students.filter(s => s.Percentage < 50).length;
+
+new Chart(document.getElementById('donutChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Good ≥75%', 'Low 50-74%', 'Critical <50%'],
+    datasets: [{ data: [goodCount, lowCount, critCount], backgroundColor: ['#1e7a4a', '#d4a017', '#c0392b'], borderWidth: 2, hoverOffset: 6 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 11 }, padding: 14, usePointStyle: true } } }
+  }
+});
+
+// Bar chart
+new Chart(document.getElementById('barChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: names,
+    datasets: [{ label: 'Attendance %', data: percentages, backgroundColor: colors, borderRadius: 5, borderSkipped: false }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: { beginAtZero: true, max: 100, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { callback: v => v + '%', font: { family: 'Inter', size: 10 } } },
+      x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, maxRotation: 30 } }
+    },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y}%` } } }
+  }
+});
+
+// PDF Export
+async function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  doc.setFillColor(30, 58, 95);
+  doc.rect(0, 0, 210, 32, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.text('FaceAttend', 14, 13);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Class Attendance Summary', 14, 21);
+  doc.text('Generated: ' + new Date().toLocaleDateString(), 14, 27);
+
+  doc.setFillColor(242, 245, 250);
+  doc.roundedRect(14, 36, 182, 20, 3, 3, 'F');
+  doc.setTextColor(26, 37, 53);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Total Students: ${students.length}`, 20, 44);
+  doc.text(`Good: ${goodCount}`, 70, 44);
+  doc.text(`Low: ${lowCount}`, 110, 44);
+  doc.text(`Critical: ${critCount}`, 150, 44);
+
+  const tableRows = students.map((s, i) => [
+    i + 1, s.Enrollment, s.Name, s.Percentage + '%',
+    s.Percentage >= 75 ? 'Good' : s.Percentage >= 50 ? 'Low' : 'Critical'
+  ]);
+
+  doc.autoTable({
+    startY: 62,
+    head: [['#', 'Enrollment', 'Name', 'Attendance %', 'Status']],
+    body: tableRows,
+    theme: 'striped',
+    headStyles: { fillColor: [30, 58, 95], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+    bodyStyles: { fontSize: 9 },
+    alternateRowStyles: { fillColor: [242, 245, 250] },
+    margin: { left: 14, right: 14 },
+    didParseCell: (data) => {
+      if (data.column.index === 4 && data.section === 'body') {
+        const v = data.cell.raw;
+        data.cell.styles.textColor = v === 'Good' ? [30, 122, 74] : v === 'Low' ? [154, 100, 0] : [192, 57, 43];
+        data.cell.styles.fontStyle = 'bold';
+      }
+    }
+  });
+
+  doc.save('attendance_summary.pdf');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Teacher Panel — Admin Panel</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --primary:#1e3a5f; --primary-mid:#2a4f82; --primary-light:#e8eef7;
+      --accent:#3b6eb5; --bg:#f2f5fa; --surface:#ffffff; --surface2:#f7f9fc;
+      --border:#d4dce8; --text:#1a2535; --muted:#5a6a7e; --subtle:#8a98aa;
+      --success:#1e7a4a; --success-bg:#e8f5ee; --success-border:#b2dfc4;
+      --warning:#9a6400; --warning-bg:#fef9ec; --warning-border:#f5d98a;
+      --danger:#c0392b; --danger-bg:#fdf0ef; --danger-border:#f5c6c2;
+      --shadow-sm:0 1px 3px rgba(30,58,95,0.07); --shadow-md:0 4px 14px rgba(30,58,95,0.09);
+    }
+    body { background:var(--bg); font-family:'Inter',sans-serif; color:var(--text); min-height:100vh; }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:linear-gradient(rgba(30,58,95,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(30,58,95,0.025) 1px,transparent 1px);
+      background-size:32px 32px; pointer-events:none; z-index:0;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      position:sticky; top:0; z-index:100; background:var(--primary);
+      padding:0 28px; height:58px;
+      display:flex; align-items:center; justify-content:space-between;
+      box-shadow:0 2px 12px rgba(30,58,95,0.18);
+    }
+    .nav-brand { display:flex; align-items:center; gap:11px; text-decoration:none; }
+    .nav-icon { width:34px; height:34px; background:rgba(255,255,255,0.15); border-radius:9px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1rem; }
+    .nav-brand-name { font-size:1.1rem; font-weight:700; color:#fff; letter-spacing:-0.01em; }
+    .nav-right { display:flex; align-items:center; gap:10px; }
+    .teacher-pill { display:flex; align-items:center; gap:7px; background:rgba(255,255,255,0.12); color:rgba(255,255,255,0.9); border-radius:20px; padding:5px 13px; font-size:0.8rem; font-weight:500; }
+    .nav-btn {
+      display:flex; align-items:center; gap:6px;
+      background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);
+      color:rgba(255,255,255,0.85); border-radius:8px; padding:6px 14px;
+      font-size:0.8rem; font-weight:500; text-decoration:none;
+      font-family:'Inter',sans-serif; transition:background 0.2s; white-space:nowrap;
+    }
+    .nav-btn:hover { background:rgba(255,255,255,0.18); color:#fff; }
+
+    /* PAGE */
+    .page { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:28px 24px 48px; }
+
+    /* ALERT BANNER */
+    .alert-banner {
+      border-radius:12px; padding:14px 18px; margin-bottom:16px;
+      display:flex; align-items:center; gap:12px; font-size:0.88rem; font-weight:600;
+      animation:fadeUp 0.4s ease both;
+    }
+    .alert-banner.warning { background:var(--warning-bg); color:var(--warning); border:1px solid var(--warning-border); }
+    .alert-banner.danger  { background:var(--danger-bg);  color:var(--danger);  border:1px solid var(--danger-border); }
+    .alert-banner i { font-size:1.2rem; flex-shrink:0; }
+    .alert-banner span { font-weight:400; opacity:0.85; margin-left:4px; }
+
+    /* HERO */
+    .hero {
+      background:var(--primary); border-radius:16px; padding:28px 32px;
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:20px; box-shadow:var(--shadow-md);
+      animation:fadeUp 0.45s ease both; position:relative; overflow:hidden;
+    }
+    .hero::after { content:''; position:absolute; right:-40px; top:-40px; width:180px; height:180px; background:rgba(255,255,255,0.05); border-radius:50%; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+    .hero-title { font-size:1.4rem; font-weight:700; color:#fff; margin-bottom:5px; }
+    .hero-sub   { font-size:0.83rem; color:rgba(255,255,255,0.65); }
+    .hero-stat  { text-align:right; position:relative; z-index:1; }
+    .hero-num   { font-size:2.8rem; font-weight:800; color:#fff; line-height:1; }
+    .hero-label { font-size:0.72rem; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.08em; margin-top:3px; }
+
+    /* STAT TILES */
+    .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; animation:fadeUp 0.45s 0.08s ease both; }
+    .stat-tile {
+      background:var(--surface); border:1px solid var(--border); border-radius:13px;
+      padding:18px 20px; display:flex; align-items:center; gap:14px;
+      box-shadow:var(--shadow-sm); transition:box-shadow 0.2s,transform 0.2s;
+      text-decoration:none; color:inherit;
+    }
+    .stat-tile:hover { box-shadow:var(--shadow-md); transform:translateY(-2px); }
+    .tile-icon { width:44px; height:44px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0; }
+    .tile-icon.blue    { background:var(--primary-light); color:var(--primary-mid); }
+    .tile-icon.green   { background:var(--success-bg); color:var(--success); }
+    .tile-icon.warning { background:var(--warning-bg); color:var(--warning); }
+    .tile-icon.danger  { background:var(--danger-bg); color:var(--danger); }
+    .tile-val   { font-size:1.35rem; font-weight:700; color:var(--text); line-height:1; }
+    .tile-label { font-size:0.76rem; color:var(--muted); margin-top:3px; }
+
+    /* QUICK ACTIONS */
+    .quick-actions { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; animation:fadeUp 0.45s 0.1s ease both; }
+    .qa-btn {
+      display:inline-flex; align-items:center; gap:7px;
+      padding:9px 18px; border-radius:10px; font-size:0.84rem; font-weight:600;
+      text-decoration:none; font-family:'Inter',sans-serif; transition:all 0.18s; border:none; cursor:pointer;
+    }
+    .qa-btn.primary { background:var(--primary); color:#fff; box-shadow:0 2px 10px rgba(30,58,95,0.2); }
+    .qa-btn.primary:hover { background:var(--primary-mid); transform:translateY(-1px); }
+    .qa-btn.outline { background:#fff; color:var(--primary); border:1.5px solid var(--border); }
+    .qa-btn.outline:hover { border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+
+    /* TABLE CARD */
+    .table-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; box-shadow:var(--shadow-md); animation:fadeUp 0.45s 0.14s ease both; }
+    .table-head { padding:16px 22px; border-bottom:1px solid var(--border); background:var(--surface2); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .table-head-title { display:flex; align-items:center; gap:9px; font-size:0.92rem; font-weight:700; color:var(--text); }
+    .th-icon { width:30px; height:30px; background:var(--primary-light); color:var(--primary-mid); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:0.85rem; }
+    .search-box { display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--border); border-radius:9px; padding:7px 13px; transition:border-color 0.2s,box-shadow 0.2s; }
+    .search-box:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,110,181,0.1); }
+    .search-box i { color:var(--subtle); font-size:0.88rem; }
+    .search-box input { border:none; outline:none; font-family:'Inter',sans-serif; font-size:0.84rem; color:var(--text); background:transparent; width:190px; }
+    .search-box input::placeholder { color:var(--subtle); }
+
+    table { width:100%; border-collapse:collapse; }
+    thead tr { background:var(--surface2); border-bottom:1.5px solid var(--border); }
+    th { padding:11px 20px; font-size:0.69rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.09em; text-align:left; }
+    tbody tr { border-bottom:1px solid #f0f3f7; transition:background 0.12s; }
+    tbody tr:last-child { border-bottom:none; }
+    tbody tr:hover { background:#f5f8fd; }
+    td { padding:14px 20px; vertical-align:middle; }
+
+    .avatar { width:36px; height:36px; border-radius:50%; background:var(--primary-light); color:var(--primary-mid); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.88rem; }
+    .enroll-badge { background:var(--primary-light); color:var(--primary); border-radius:7px; padding:4px 11px; font-size:0.79rem; font-weight:600; font-family:'Courier New',monospace; letter-spacing:0.02em; display:inline-block; }
+    .student-name { font-weight:600; color:var(--text); font-size:0.9rem; }
+    .student-name small { display:block; color:var(--subtle); font-size:0.74rem; font-weight:400; margin-top:2px; }
+
+    /* WARNING BADGE in table */
+    .warn-badge {
+      display:inline-flex; align-items:center; gap:4px;
+      padding:3px 9px; border-radius:20px; font-size:0.68rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:0.04em; margin-left:8px; vertical-align:middle;
+    }
+    .warn-badge.warning { background:var(--warning-bg); color:var(--warning); border:1px solid var(--warning-border); }
+    .warn-badge.danger  { background:var(--danger-bg);  color:var(--danger);  border:1px solid var(--danger-border); }
+
+    /* Progress mini */
+    .mini-prog { display:flex; align-items:center; gap:8px; min-width:140px; }
+    .mini-bg   { flex:1; height:5px; background:#eaecef; border-radius:99px; overflow:hidden; }
+    .mini-fill { height:100%; border-radius:99px; }
+    .mini-fill.good { background:linear-gradient(90deg,#1e7a4a,#2eaa6a); }
+    .mini-fill.mid  { background:linear-gradient(90deg,#c89010,#e0b030); }
+    .mini-fill.low  { background:linear-gradient(90deg,#c0392b,#e05444); }
+    .mini-pct { font-size:0.78rem; font-weight:700; min-width:38px; text-align:right; }
+    .mini-pct.good { color:var(--success); }
+    .mini-pct.mid  { color:#c89010; }
+    .mini-pct.low  { color:var(--danger); }
+
+    .btn-view { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1.5px solid var(--accent); color:var(--accent); border-radius:9px; padding:7px 16px; font-size:0.8rem; font-weight:600; text-decoration:none; font-family:'Inter',sans-serif; transition:all 0.18s; white-space:nowrap; }
+    .btn-view:hover { background:var(--primary); border-color:var(--primary); color:#fff; transform:translateY(-1px); box-shadow:0 4px 12px rgba(30,58,95,0.2); }
+
+    .empty-state { text-align:center; padding:56px 20px; color:var(--subtle); }
+    .empty-state i { font-size:2.5rem; display:block; margin-bottom:10px; opacity:0.35; }
+
+    @media(max-width:768px){
+      .stats-row{grid-template-columns:repeat(2,1fr);}
+      .hero{flex-direction:column;gap:14px;text-align:center;}
+      .hero-stat{text-align:center;}
+      .search-box input{width:120px;}
+    }
+    @media(max-width:480px){ .stats-row{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="#" class="nav-brand">
+    <div class="nav-icon"><i class="bi bi-camera-fill"></i></div>
+    <span class="nav-brand-name">Admin Panel</span>
+  </a>
+  <div class="nav-right">
+    <div class="teacher-pill"><i class="bi bi-person-badge-fill"></i> {{ session.teacher }}</div>
+    <a href="/change_password" class="nav-btn"><i class="bi bi-key-fill"></i> Password</a>
+    <a href="/logout" class="nav-btn"><i class="bi bi-box-arrow-right"></i> Logout</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- ALERT BANNERS -->
+  {% if critical_count > 0 %}
+  <div class="alert-banner danger">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <div>⚠️ <strong>{{ critical_count }} student{{ 's' if critical_count != 1 }} below 50% attendance — Critical!</strong>
+    <span>Immediate action required.</span></div>
+  </div>
+  {% endif %}
+  {% if low_count > 0 %}
+  <div class="alert-banner warning">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>🔔 <strong>{{ low_count }} student{{ 's' if low_count != 1 }} below 75% threshold.</strong>
+    <span>Review their attendance reports.</span></div>
+  </div>
+  {% endif %}
+
+  <!-- HERO -->
+  <div class="hero">
+    <div>
+      <div class="hero-title">Teacher Dashboard </div>
+      <div class="hero-sub">Manage students &amp; monitor face recognition attendance</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-num">{{ students|length }}</div>
+      <div class="hero-label">Enrolled Students</div>
+    </div>
+  </div>
+
+  <!-- STAT TILES -->
+  <div class="stats-row">
+    <div class="stat-tile">
+      <div class="tile-icon blue"><i class="bi bi-people-fill"></i></div>
+      <div><div class="tile-val">{{ students|length }}</div><div class="tile-label">Total Students</div></div>
+    </div>
+    <div class="stat-tile">
+      <div class="tile-icon green"><i class="bi bi-camera-video-fill"></i></div>
+      <div><div class="tile-val">{{ total_classes }}</div><div class="tile-label">Total Classes</div></div>
+    </div>
+    <div class="stat-tile">
+      <div class="tile-icon warning"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div><div class="tile-val">{{ low_count }}</div><div class="tile-label">Low Attendance</div></div>
+    </div>
+    <div class="stat-tile">
+      <div class="tile-icon danger"><i class="bi bi-x-circle-fill"></i></div>
+      <div><div class="tile-val">{{ critical_count }}</div><div class="tile-label">Critical</div></div>
+    </div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div class="quick-actions">
+    <a href="/attendance_summary" class="qa-btn primary"><i class="bi bi-bar-chart-fill"></i> Attendance Summary</a>
+    <a href="/manual_attendance" class="qa-btn outline"><i class="bi bi-pencil-fill"></i> Manual Attendance</a>
+    <a href="/leaves" class="qa-btn outline"><i class="bi bi-calendar-x-fill"></i> Manage Leaves</a>
+    <a href="/change_password" class="qa-btn outline"><i class="bi bi-key-fill"></i> Change Password</a>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-head">
+      <div class="table-head-title">
+        <div class="th-icon"><i class="bi bi-people-fill"></i></div>
+        Student Directory
+      </div>
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="searchInput" placeholder="Search students…">
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table id="attendanceTable">
+        <thead>
+          <tr>
+            <th>Profile</th>
+            <th>Enrollment ID</th>
+            <th>Full Name</th>
+            <th>Attendance</th>
+            <th style="text-align:right;">Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          {% set cls = 'good' if student.Percentage >= 75 else ('mid' if student.Percentage >= 50 else 'low') %}
+          <tr>
+            <td><div class="avatar">{{ student.Name[0]|upper if student.Name else '?' }}</div></td>
+            <td><span class="enroll-badge">{{ student.Enrollment_id }}</span></td>
+            <td>
+              <div class="student-name">
+                {{ student.Name }}
+                {% if student.Percentage < 50 %}
+                  <span class="warn-badge danger"><i class="bi bi-x-circle-fill"></i> Critical</span>
+                {% elif student.Percentage < 75 %}
+                  <span class="warn-badge warning"><i class="bi bi-exclamation-triangle-fill"></i> Low</span>
+                {% endif %}
+                <small><i class="bi bi-camera2" style="font-size:0.7rem;"></i> Face ID Registered</small>
+              </div>
+            </td>
+            <td>
+              <div class="mini-prog">
+                <div class="mini-bg"><div class="mini-fill {{ cls }}" style="width:{{ student.Percentage }}%;"></div></div>
+                <span class="mini-pct {{ cls }}">{{ student.Percentage }}%</span>
+              </div>
+            </td>
+            <td style="text-align:right;">
+              <a href="{{ url_for('student_attendance', enrollment_id=student.Enrollment_id) }}" class="btn-view">
+                <i class="bi bi-graph-up-arrow"></i> View Report
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not students %}
+          <tr><td colspan="5"><div class="empty-state"><i class="bi bi-inbox"></i>No students registered yet.</div></td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+document.getElementById("searchInput").addEventListener("keyup", function(){
+  const v = this.value.toLowerCase();
+  document.querySelectorAll("#attendanceTable tbody tr").forEach(r=>{
+    r.style.display = r.innerText.toLowerCase().includes(v) ? "" : "none";
+  });
+});
+</script>
+</body>
+</html>

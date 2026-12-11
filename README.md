@@ -32,6 +32,7 @@ Built as a Final Year Project (BS Information Technology, Government College Uni
 ```text
 ├── main.py                  # Desktop application entry point
 ├── app.py                   # Flask web panel
+├── templates/               # Flask HTML pages (login, panel, leaves, ...)
 ├── automaticAttendance.py   # Real-time face-recognition attendance
 ├── livenessDetection.py     # Anti-spoofing liveness checks
 ├── registerStudentUI.py     # Student registration UI

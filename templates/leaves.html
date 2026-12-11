@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Leave Management — FaceAttend</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary:#1e3a5f; --primary-mid:#2a4f82; --primary-light:#e8eef7;
+      --accent:#3b6eb5; --accent-hover:#2d5a9e; --bg:#f2f5fa; --surface:#ffffff; --surface2:#f7f9fc;
+      --border:#d4dce8; --border-focus:#3b6eb5; --text:#1a2535; --muted:#5a6a7e; --subtle:#8a98aa;
+      --success:#1e7a4a; --success-bg:#e8f5ee; --success-border:#b2dfc4;
+      --warning:#9a6400; --warning-bg:#fef9ec; --warning-border:#f5d98a;
+      --danger:#c0392b; --danger-bg:#fdf0ef; --danger-border:#f5c6c2;
+      --shadow-sm:0 1px 3px rgba(30,58,95,0.07); --shadow-md:0 4px 14px rgba(30,58,95,0.09); --shadow-lg:0 8px 32px rgba(30,58,95,0.13);
+    }
+    body { background:var(--bg); font-family:'Inter',sans-serif; color:var(--text); min-height:100vh; }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:linear-gradient(rgba(30,58,95,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(30,58,95,0.025) 1px,transparent 1px);
+      background-size:32px 32px; pointer-events:none; z-index:0;
+    }
+
+    /* TOPBAR */
+    .topbar { position:sticky; top:0; z-index:100; background:var(--primary); padding:0 28px; height:58px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 12px rgba(30,58,95,0.18); }
+    .topbar-brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+    .topbar-icon { width:32px; height:32px; background:rgba(255,255,255,0.15); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:0.95rem; }
+    .topbar-name { font-size:1.05rem; font-weight:700; color:#fff; }
+    .btn-back { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:rgba(255,255,255,0.85); border-radius:8px; padding:6px 14px; font-size:0.8rem; font-weight:500; text-decoration:none; font-family:'Inter',sans-serif; transition:background 0.2s; }
+    .btn-back:hover { background:rgba(255,255,255,0.18); color:#fff; }
+
+    /* PAGE */
+    .page { position:relative; z-index:1; max-width:980px; margin:28px auto 60px; padding:0 24px; animation:fadeUp 0.45s ease both; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+    /* HEADER */
+    .page-header { display:flex; align-items:center; gap:16px; margin-bottom:24px; }
+    .page-icon { width:52px; height:52px; background:var(--warning-bg); border:1.5px solid var(--warning-border); border-radius:14px; display:flex; align-items:center; justify-content:center; color:var(--warning); font-size:1.3rem; flex-shrink:0; }
+    .page-title { font-size:1.35rem; font-weight:700; color:var(--text); }
+    .page-sub { font-size:0.82rem; color:var(--muted); margin-top:3px; }
+
+    /* ALERT */
+    .alert { display:flex; align-items:center; gap:10px; border-radius:10px; padding:12px 16px; font-size:0.86rem; font-weight:500; margin-bottom:20px; }
+    .alert.success { background:var(--success-bg); color:var(--success); border:1px solid var(--success-border); }
+    .alert.danger  { background:var(--danger-bg);  color:var(--danger);  border:1px solid var(--danger-border); animation:shake 0.35s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+    /* GRID */
+    .layout { display:grid; grid-template-columns:340px 1fr; gap:20px; align-items:start; }
+    @media(max-width:768px){ .layout{grid-template-columns:1fr;} }
+
+    /* CARD */
+    .card { background:var(--surface); border-radius:16px; border:1px solid var(--border); box-shadow:var(--shadow-lg); overflow:hidden; }
+    .card-head { padding:16px 22px; border-bottom:1px solid var(--border); background:var(--surface2); display:flex; align-items:center; gap:9px; }
+    .card-head-icon { width:28px; height:28px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:0.82rem; background:var(--warning-bg); color:var(--warning); }
+    .card-head-title { font-size:0.9rem; font-weight:700; color:var(--text); }
+    .card-body { padding:22px; }
+
+    /* FORM */
+    .field { margin-bottom:16px; }
+    .field label { display:block; font-size:0.74rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:6px; }
+    .input-wrap { position:relative; }
+    .input-wrap .ico { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--subtle); font-size:0.95rem; pointer-events:none; transition:color 0.2s; }
+    .input-wrap:focus-within .ico { color:var(--accent); }
+    select, input[type="date"], input[type="text"] {
+      width:100%; background:var(--bg); border:1.5px solid var(--border); border-radius:9px;
+      padding:10px 13px 10px 38px; font-family:'Inter',sans-serif; font-size:0.875rem; color:var(--text);
+      outline:none; transition:border-color 0.2s,box-shadow 0.2s; appearance:none;
+    }
+    select:focus, input:focus { border-color:var(--border-focus); background:#fff; box-shadow:0 0 0 3px rgba(59,110,181,0.1); }
+
+    .btn-submit { width:100%; background:var(--warning); color:#fff; border:none; border-radius:9px; padding:12px; font-family:'Inter',sans-serif; font-size:0.88rem; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; transition:background 0.2s,transform 0.15s; box-shadow:0 2px 10px rgba(154,100,0,0.25); }
+    .btn-submit:hover { background:#7a5000; transform:translateY(-1px); }
+
+    /* INFO BOX */
+    .info-box { background:var(--warning-bg); border:1px solid var(--warning-border); border-radius:10px; padding:12px 14px; margin-top:16px; font-size:0.8rem; color:var(--warning); display:flex; gap:8px; }
+    .info-box i { flex-shrink:0; margin-top:1px; }
+
+    /* TABLE CARD */
+    .table-card { background:var(--surface); border-radius:16px; border:1px solid var(--border); box-shadow:var(--shadow-md); overflow:hidden; }
+    .table-head { padding:14px 20px; border-bottom:1px solid var(--border); background:var(--surface2); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .th-left { display:flex; align-items:center; gap:9px; }
+    .th-icon { width:28px; height:28px; background:var(--warning-bg); color:var(--warning); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:0.82rem; }
+    .th-title { font-size:0.9rem; font-weight:700; color:var(--text); }
+    .th-count { background:var(--warning-bg); color:var(--warning); border-radius:20px; padding:3px 11px; font-size:0.74rem; font-weight:700; border:1px solid var(--warning-border); }
+
+    .search-box { display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--border); border-radius:9px; padding:7px 12px; transition:border-color 0.2s; }
+    .search-box:focus-within { border-color:var(--accent); }
+    .search-box i { color:var(--subtle); font-size:0.85rem; }
+    .search-box input { border:none; outline:none; font-family:'Inter',sans-serif; font-size:0.83rem; color:var(--text); background:transparent; width:160px; }
+
+    table { width:100%; border-collapse:collapse; }
+    thead tr { background:var(--surface2); border-bottom:1.5px solid var(--border); }
+    th { padding:10px 18px; font-size:0.68rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.09em; text-align:left; }
+    tbody tr { border-bottom:1px solid #f0f3f7; transition:background 0.12s; }
+    tbody tr:last-child { border-bottom:none; }
+    tbody tr:hover { background:#f5f8fd; }
+    td { padding:12px 18px; vertical-align:middle; font-size:0.86rem; }
+
+    .name-cell { font-weight:600; color:var(--text); }
+    .enroll-badge { background:var(--primary-light); color:var(--primary); border-radius:6px; padding:3px 9px; font-size:0.76rem; font-weight:600; font-family:'Courier New',monospace; display:inline-block; }
+    .date-badge { background:var(--warning-bg); color:var(--warning); border-radius:6px; padding:3px 9px; font-size:0.76rem; font-weight:600; font-family:'Courier New',monospace; display:inline-block; }
+    .reason-text { color:var(--muted); font-size:0.82rem; max-width:160px; }
+
+    .pill { display:inline-flex; align-items:center; gap:4px; border-radius:20px; padding:4px 10px; font-size:0.7rem; font-weight:700; }
+    .pill.approved { background:var(--success-bg); color:var(--success); border:1px solid var(--success-border); }
+    .pill.pending  { background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border); }
+
+    .actions { display:flex; align-items:center; gap:6px; justify-content:flex-end; }
+    .btn-icon { width:32px; height:32px; border:1.5px solid var(--border); border-radius:8px; background:#fff; color:var(--muted); font-size:0.85rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.18s; font-family:'Inter',sans-serif; }
+    .btn-icon:hover { border-color:var(--accent); color:var(--accent); background:var(--primary-light); }
+    .btn-icon.del:hover { border-color:var(--danger); color:var(--danger); background:var(--danger-bg); }
+    .btn-icon.toggle:hover { border-color:var(--warning); color:var(--warning); background:var(--warning-bg); }
+
+    .empty-state { text-align:center; padding:52px 20px; color:var(--subtle); }
+    .empty-state i { font-size:2.2rem; display:block; margin-bottom:10px; opacity:0.3; }
+    .empty-state p { font-size:0.85rem; }
+
+    @media(max-width:480px){ td,th{padding:10px 12px;} .search-box input{width:110px;} }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="#" class="topbar-brand">
+    <div class="topbar-icon"><i class="bi bi-camera-fill"></i></div>
+    <span class="topbar-name">FaceAttend</span>
+  </a>
+  <a href="/panel" class="btn-back"><i class="bi bi-arrow-left"></i> Back to Panel</a>
+</div>
+
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-icon"><i class="bi bi-calendar-minus-fill"></i></div>
+    <div>
+      <div class="page-title">Leave Management</div>
+      <div class="page-sub">Add or manage student leaves — approved leaves are excluded from attendance percentage calculation.</div>
+    </div>
+  </div>
+
+  {% if message %}
+  <div class="alert success"><i class="bi bi-check-circle-fill"></i> {{ message }}</div>
+  {% endif %}
+  {% if error %}
+  <div class="alert danger"><i class="bi bi-exclamation-circle-fill"></i> {{ error }}</div>
+  {% endif %}
+
+  <div class="layout">
+
+    <!-- ADD LEAVE FORM -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-icon"><i class="bi bi-plus-circle-fill"></i></div>
+        <div class="card-head-title">Add New Leave</div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="/leaves">
+          <input type="hidden" name="action" value="add">
+
+          <div class="field">
+            <label>Student</label>
+            <div class="input-wrap">
+              <span class="ico"><i class="bi bi-person-fill"></i></span>
+              <select name="enrollment" required>
+                <option value="" disabled selected>Select a student…</option>
+                {% for student in students %}
+                <option value="{{ student.Enrollment_id }}">{{ student.Name }} — {{ student.Enrollment_id }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Leave Date</label>
+            <div class="input-wrap">
+              <span class="ico"><i class="bi bi-calendar3"></i></span>
+              <input type="date" name="leave_date" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Reason <span style="font-weight:400;opacity:0.65;">(optional)</span></label>
+            <div class="input-wrap">
+              <span class="ico"><i class="bi bi-chat-left-text-fill"></i></span>
+              <input type="text" name="reason" placeholder="e.g. Medical, Family emergency…" maxlength="120">
+            </div>
+          </div>
+
+          <button type="submit" class="btn-submit">
+            <i class="bi bi-calendar-plus-fill"></i> Add Leave
+          </button>
+        </form>
+
+        <div class="info-box">
+          <i class="bi bi-info-circle-fill"></i>
+          <span>Approved leaves are <strong>deducted from total classes</strong> before calculating attendance percentage. This ensures students are not penalized for legitimate absences.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEAVE LIST -->
+    <div class="table-card">
+      <div class="table-head">
+        <div class="th-left">
+          <div class="th-icon"><i class="bi bi-list-ul"></i></div>
+          <span class="th-title">All Leave Records</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="th-count">{{ all_leaves|length }} total</span>
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="searchInput" placeholder="Search…">
+          </div>
+        </div>
+      </div>
+
+      {% if all_leaves %}
+      <div style="overflow-x:auto;">
+        <table id="leaveTable">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Enrollment</th>
+              <th>Date</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for leave in all_leaves %}
+            <tr>
+              <td><span class="name-cell">{{ leave.name }}</span></td>
+              <td><span class="enroll-badge">{{ leave.enrollment }}</span></td>
+              <td><span class="date-badge">{{ leave.date }}</span></td>
+              <td><span class="reason-text">{{ leave.reason }}</span></td>
+              <td>
+                {% if leave.approved %}
+                <span class="pill approved"><i class="bi bi-check-circle-fill"></i> Approved</span>
+                {% else %}
+                <span class="pill pending"><i class="bi bi-x-circle-fill"></i> Not Approved</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="actions">
+                  <!-- Toggle approve/unapprove -->
+                  <form method="POST" action="/leaves" style="display:inline;">
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="leave_id" value="{{ leave.id }}">
+                    <button type="submit" class="btn-icon toggle" title="{{ 'Unapprove' if leave.approved else 'Approve' }}">
+                      <i class="bi bi-{{ 'toggle-on' if leave.approved else 'toggle-off' }}"></i>
+                    </button>
+                  </form>
+                  <!-- Delete -->
+                  <form method="POST" action="/leaves" style="display:inline;" onsubmit="return confirm('Delete this leave record?')">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="leave_id" value="{{ leave.id }}">
+                    <button type="submit" class="btn-icon del" title="Delete">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-calendar-x"></i>
+        <p>No leave records yet. Add a leave using the form on the left.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+document.getElementById("searchInput").addEventListener("keyup", function(){
+  const v = this.value.toLowerCase();
+  document.querySelectorAll("#leaveTable tbody tr").forEach(r => {
+    r.style.display = r.innerText.toLowerCase().includes(v) ? "" : "none";
+  });
+});
+</script>
+</body>
+</html>

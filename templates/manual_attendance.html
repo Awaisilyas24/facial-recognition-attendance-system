@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Manual Attendance — FaceAttend</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary:#1e3a5f; --primary-mid:#2a4f82; --primary-light:#e8eef7;
+      --accent:#3b6eb5; --accent-hover:#2d5a9e; --bg:#f2f5fa; --surface:#ffffff;
+      --border:#d4dce8; --border-focus:#3b6eb5; --text:#1a2535; --muted:#5a6a7e; --subtle:#8a98aa;
+      --success:#1e7a4a; --success-bg:#e8f5ee; --success-border:#b2dfc4;
+      --danger:#c0392b; --danger-bg:#fdf0ef; --danger-border:#f5c6c2;
+      --shadow-sm:0 1px 3px rgba(30,58,95,0.08); --shadow-md:0 4px 14px rgba(30,58,95,0.09); --shadow-lg:0 8px 32px rgba(30,58,95,0.13);
+    }
+    body { background:var(--bg); font-family:'Inter',sans-serif; color:var(--text); min-height:100vh; }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:linear-gradient(rgba(30,58,95,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(30,58,95,0.025) 1px,transparent 1px);
+      background-size:32px 32px; pointer-events:none; z-index:0;
+    }
+
+    /* TOPBAR */
+    .topbar { position:sticky; top:0; z-index:100; background:var(--primary); padding:0 28px; height:58px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 12px rgba(30,58,95,0.18); }
+    .topbar-brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+    .topbar-icon { width:32px; height:32px; background:rgba(255,255,255,0.15); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:0.95rem; }
+    .topbar-name { font-size:1.05rem; font-weight:700; color:#fff; }
+    .btn-back { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:rgba(255,255,255,0.85); border-radius:8px; padding:6px 14px; font-size:0.8rem; font-weight:500; text-decoration:none; font-family:'Inter',sans-serif; transition:background 0.2s; }
+    .btn-back:hover { background:rgba(255,255,255,0.18); color:#fff; }
+
+    /* PAGE */
+    .page { position:relative; z-index:1; max-width:520px; margin:40px auto 60px; padding:0 24px; animation:fadeUp 0.45s ease both; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+    .page-icon { width:56px; height:56px; background:var(--primary); border-radius:16px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.4rem; margin-bottom:16px; box-shadow:0 4px 18px rgba(30,58,95,0.22); }
+    .page-title { font-size:1.4rem; font-weight:700; color:var(--text); margin-bottom:4px; }
+    .page-sub   { font-size:0.83rem; color:var(--muted); margin-bottom:28px; }
+
+    /* CARD */
+    .card { background:var(--surface); border-radius:16px; padding:32px 32px 28px; border:1px solid var(--border); box-shadow:var(--shadow-lg); }
+
+    /* ALERTS */
+    .alert { display:flex; align-items:center; gap:10px; border-radius:10px; padding:12px 16px; font-size:0.86rem; font-weight:500; margin-bottom:22px; }
+    .alert.success { background:var(--success-bg); color:var(--success); border:1px solid var(--success-border); }
+    .alert.danger  { background:var(--danger-bg);  color:var(--danger);  border:1px solid var(--danger-border); animation:shake 0.35s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+    /* FIELDS */
+    .field { margin-bottom:20px; }
+    .field label { display:block; font-size:0.75rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:7px; }
+    .input-wrap { position:relative; }
+    .input-wrap .ico { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--subtle); font-size:1rem; pointer-events:none; transition:color 0.2s; }
+    .input-wrap:focus-within .ico { color:var(--accent); }
+    select, input[type="date"], input[type="time"] {
+      width:100%; background:var(--bg); border:1.5px solid var(--border); border-radius:10px;
+      padding:11px 14px 11px 40px; font-family:'Inter',sans-serif; font-size:0.9rem; color:var(--text);
+      outline:none; transition:border-color 0.2s,box-shadow 0.2s; appearance:none;
+    }
+    select:focus, input:focus { border-color:var(--border-focus); background:#fff; box-shadow:0 0 0 3px rgba(59,110,181,0.12); }
+
+    .btn-primary { width:100%; margin-top:6px; background:var(--primary); color:#fff; border:none; border-radius:10px; padding:13px; font-family:'Inter',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; transition:background 0.2s,transform 0.15s,box-shadow 0.2s; box-shadow:0 3px 12px rgba(30,58,95,0.22); display:flex; align-items:center; justify-content:center; gap:8px; }
+    .btn-primary:hover { background:var(--accent-hover); box-shadow:0 5px 20px rgba(30,58,95,0.28); transform:translateY(-1px); }
+    .btn-primary:active { transform:translateY(0); }
+
+    .field-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    @media(max-width:480px){ .field-row{grid-template-columns:1fr;} .card{padding:24px 20px;} }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="#" class="topbar-brand">
+    <div class="topbar-icon"><i class="bi bi-camera-fill"></i></div>
+    <span class="topbar-name">FaceAttend</span>
+  </a>
+  <a href="/panel" class="btn-back"><i class="bi bi-arrow-left"></i> Back to Panel</a>
+</div>
+
+<div class="page">
+  <div class="page-icon"><i class="bi bi-pencil-fill"></i></div>
+  <div class="page-title">Manual Attendance</div>
+  <div class="page-sub">Manually mark attendance for a student on a specific date.</div>
+
+  <div class="card">
+
+    {% if message %}
+    <div class="alert success"><i class="bi bi-check-circle-fill"></i> {{ message }}</div>
+    {% endif %}
+    {% if error %}
+    <div class="alert danger"><i class="bi bi-exclamation-circle-fill"></i> {{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/manual_attendance">
+
+      <div class="field">
+        <label>Student</label>
+        <div class="input-wrap">
+          <span class="ico"><i class="bi bi-person-fill"></i></span>
+          <select name="enrollment" required>
+            <option value="" disabled selected>Select a student…</option>
+            {% for student in students %}
+            <option value="{{ student.Enrollment_id }}">{{ student.Name }} — {{ student.Enrollment_id }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>Date</label>
+          <div class="input-wrap">
+            <span class="ico"><i class="bi bi-calendar3"></i></span>
+            <input type="date" name="att_date" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>Time <span style="font-weight:400;opacity:0.7;">(optional)</span></label>
+          <div class="input-wrap">
+            <span class="ico"><i class="bi bi-clock-fill"></i></span>
+            <input type="time" name="att_time" step="1">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary"><i class="bi bi-plus-circle-fill"></i> Mark Attendance</button>
+    </form>
+
+  </div>
+</div>
+</body>
+</html>
