@@ -1,0 +1,7 @@
+Flask>=3.0
+opencv-python
+face-recognition
+mediapipe
+numpy
+Pillow
+pyttsx3

@@ -1,0 +1,33 @@
+# Secrets & credentials
+.env
+credentials.txt
+
+# Database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Student face data & trained models (privacy)
+TrainingImage/
+TrainingImageLabel/
+StudentDetails/
+UI_Image/
+*.pkl
+*.h5
+*.weights
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Attendance exports
+Attendance/
+*.csv
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
